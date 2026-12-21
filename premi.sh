@@ -661,6 +661,16 @@ wget ${REPO}files/openvpn &&  chmod +x openvpn && ./openvpn
 print_success "OpenVPN"
 }
 
+function ins_wireguard(){
+clear
+print_install "Menginstall WireGuard"
+#WireGuard
+apt-get install wireguard wireguard-tools qrencode -y > /dev/null 2>&1
+mkdir -p /etc/wireguard
+chmod 700 /etc/wireguard
+print_success "WireGuard"
+}
+
 function ins_backup(){
 clear
 print_install "Memasang Backup Server"
@@ -1000,6 +1010,7 @@ clear
     ins_dropbear
     ins_vnstat
     ins_openvpn
+    ins_wireguard
     ins_backup
     ins_swab
     ins_Fail2ban
@@ -1034,6 +1045,8 @@ echo "   - Stunnel5                : 222, 777" | tee -a log-install.txt
 echo "   - Dropbear                : 109, 143" | tee -a log-install.txt
 echo "   - Badvpn                  : 7100-7300" | tee -a log-install.txt
 echo "   - Nginx                   : 81" | tee -a log-install.txt
+echo "   - OpenVPN                 : 1194, 2200" | tee -a log-install.txt
+echo "   - WireGuard               : 51820" | tee -a log-install.txt
 echo "   - XRAY  Vmess TLS         : 443" | tee -a log-install.txt
 echo "   - XRAY  Vmess None TLS    : 80" | tee -a log-install.txt
 echo "   - XRAY  Vless TLS         : 443" | tee -a log-install.txt
