@@ -1,11 +1,11 @@
 ## UPGRADE FOR DEBIAN
-Masukkan perintah dibawah jika anda menggunakan OS Debian Version 10
+Masukkan perintah dibawah jika anda menggunakan OS Debian Version 10, 11, atau 12
 ```
 apt update && apt upgrade -y --fix-missing && update-grub && sleep 2 && apt -y install xxd && apt install -y bzip2 && apt install -y wget && apt install -y curl && reboot
 ```
 
 ##  UPGRADE FOR UBUNTU
-Masukkan perintah dibawah jika anda menggunakan OS Ubuntu Version 20
+Masukkan perintah dibawah jika anda menggunakan OS Ubuntu Version 20, 22, atau 24
 ```
 apt update && apt upgrade -y && update-grub && sleep 2 && reboot
 ```
