@@ -240,15 +240,11 @@ function base_package() {
     apt upgrade -y
     apt dist-upgrade -y
     apt install -y chrony || true
-    if command -v chronyd >/dev/null 2>&1; then
-        systemctl enable chronyd
-        systemctl restart chronyd
-    fi
     if command -v chrony >/dev/null 2>&1; then
-        systemctl enable chrony
-        systemctl restart chrony
-        chronyc sourcestats -v
-        chronyc tracking -v
+        systemctl enable chrony || true
+        systemctl restart chrony || true
+        chronyc sourcestats -v || true
+        chronyc tracking -v || true
     fi
     apt install ntpdate -y
     ntpdate pool.ntp.org
@@ -478,7 +474,11 @@ bash -c "$(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release
     sed -i "s/xxx/${domain}/g" /etc/nginx/conf.d/xray.conf
     curl ${REPO}config/nginx.conf > /etc/nginx/nginx.conf
     
-cat /etc/xray/xray.crt /etc/xray/xray.key | tee /etc/haproxy/hap.pem
+if [[ -f /etc/xray/xray.crt && -f /etc/xray/xray.key ]]; then
+    cat /etc/xray/xray.crt /etc/xray/xray.key | tee /etc/haproxy/hap.pem
+else
+    echo "SSL certificates not found, skipping haproxy SSL config"
+fi
 
     # > Set Permission
     chmod +x /etc/systemd/system/runn.service
@@ -625,6 +625,7 @@ print_install "Memasang SSHD"
 wget -q -O /etc/ssh/sshd_config "${REPO}files/sshd" >/dev/null 2>&1
 chmod 700 /etc/ssh/sshd_config
 systemctl restart ssh || /etc/init.d/ssh restart || true
+systemctl enable ssh || true
 systemctl status ssh || /etc/init.d/ssh status || true
 print_success "SSHD"
 }
