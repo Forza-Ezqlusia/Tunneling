@@ -604,9 +604,8 @@ clear
 print_install "Memasang SSHD"
 wget -q -O /etc/ssh/sshd_config "${REPO}files/sshd" >/dev/null 2>&1
 chmod 700 /etc/ssh/sshd_config
-/etc/init.d/ssh restart
-systemctl restart ssh
-/etc/init.d/ssh status
+systemctl restart ssh || /etc/init.d/ssh restart || true
+systemctl status ssh || /etc/init.d/ssh status || true
 print_success "SSHD"
 }
 
@@ -618,8 +617,8 @@ print_install "Menginstall Dropbear"
 apt-get install dropbear -y > /dev/null 2>&1
 wget -q -O /etc/default/dropbear "${REPO}config/dropbear.conf"
 chmod +x /etc/default/dropbear
-/etc/init.d/dropbear restart
-/etc/init.d/dropbear status
+systemctl restart dropbear || /etc/init.d/dropbear restart || true
+systemctl status dropbear || /etc/init.d/dropbear status || true
 print_success "Dropbear"
 }
 
@@ -638,9 +637,9 @@ clear
 print_install "Menginstall Vnstat"
 # setting vnstat
 apt -y install vnstat > /dev/null 2>&1
-/etc/init.d/vnstat restart
+systemctl restart vnstat || /etc/init.d/vnstat restart || true
 apt -y install libsqlite3-dev > /dev/null 2>&1
-wget https://humdi.net/vnstat/vnstat-2.6.tar.gz
+wget https://github.com/vnstat/vnstat/releases/download/v2.6/vnstat-2.6.tar.gz || wget https://humdi.net/vnstat/vnstat-2.6.tar.gz
 tar zxvf vnstat-2.6.tar.gz
 cd vnstat-2.6
 ./configure --prefix=/usr --sysconfdir=/etc && make && make install
@@ -649,8 +648,8 @@ vnstat -u -i $NET
 sed -i 's/Interface "'""eth0""'"/Interface "'""$NET""'"/g' /etc/vnstat.conf
 chown vnstat:vnstat /var/lib/vnstat -R
 systemctl enable vnstat
-/etc/init.d/vnstat restart
-/etc/init.d/vnstat status
+systemctl restart vnstat || /etc/init.d/vnstat restart || true
+systemctl status vnstat || /etc/init.d/vnstat status || true
 rm -f /root/vnstat-2.6.tar.gz
 rm -rf /root/vnstat-2.6
 print_success "Vnstat"
@@ -846,14 +845,14 @@ print_success "NOOBZVPN"
 function ins_restart(){
 clear
 print_install "Restarting  All Packet"
-/etc/init.d/nginx restart
+systemctl restart nginx || /etc/init.d/nginx restart || true
 systemctl restart openvpn-server@server || systemctl restart openvpn || true
-/etc/init.d/ssh restart
-/etc/init.d/dropbear restart
+systemctl restart ssh || /etc/init.d/ssh restart || true
+systemctl restart dropbear || /etc/init.d/dropbear restart || true
 systemctl restart fail2ban || true
-/etc/init.d/vnstat restart
+systemctl restart vnstat || /etc/init.d/vnstat restart || true
 command -v systemctl >/dev/null 2>&1 && systemctl restart haproxy || true
-/etc/init.d/cron restart
+systemctl restart cron || /etc/init.d/cron restart || true
     systemctl daemon-reload
     command -v netfilter-persistent >/dev/null 2>&1 && systemctl start netfilter-persistent || true
     systemctl enable --now nginx
