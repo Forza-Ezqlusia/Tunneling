@@ -157,7 +157,7 @@ print_install "Membuat direktori xray"
     curl -s ifconfig.me > /etc/xray/ipvps
     touch /etc/xray/domain
     mkdir -p /var/log/xray
-    chown www-data.www-data /var/log/xray
+    chown www-data:www-data /var/log/xray
     chmod +x /var/log/xray
     touch /var/log/xray/access.log
     touch /var/log/xray/error.log
@@ -229,7 +229,7 @@ function base_package() {
     clear
     ########
     print_install "Menginstall Packet Yang Dibutuhkan"
-    apt install zip pwgen openssl netcat socat cron bash-completion -y
+    apt install zip pwgen openssl socat cron bash-completion -y
     apt install figlet -y
     apt update -y
     apt upgrade -y
@@ -433,11 +433,11 @@ function install_xray() {
 clear
     print_install "Core Xray 1.8.1 Latest Version"
     domainSock_dir="/run/xray";! [ -d $domainSock_dir ] && mkdir  $domainSock_dir
-    chown www-data.www-data $domainSock_dir
+    chown www-data:www-data $domainSock_dir
     
     # / / Ambil Xray Core Version Terbaru
 latest_version="$(curl -s https://api.github.com/repos/XTLS/Xray-core/releases | grep tag_name | sed -E 's/.*"v(.*)".*/\1/' | head -n 1)"
-bash -c "$(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install -u www-data --version $latest_version
+bash -c "$(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" - install -u www-data --version $latest_version
 
     # // Ambil Config Server
     wget -O /etc/xray/config.json "${REPO}config/config.json" >/dev/null 2>&1
@@ -661,7 +661,7 @@ clear
 print_install "Menginstall OpenVPN"
 #OpenVPN
 wget ${REPO}files/openvpn &&  chmod +x openvpn && ./openvpn
-/etc/init.d/openvpn restart
+systemctl restart openvpn-server@server || systemctl restart openvpn || true
 print_success "OpenVPN"
 }
 
@@ -681,9 +681,11 @@ print_install "Memasang Backup Server"
 #BackupOption
 apt install rclone -y
 printf "q\n" | rclone config
-wget -O /root/.config/rclone/rclone.conf "${REPO}config/rclone.conf"
+# Skip rclone.conf download - user needs to configure manually
+# wget -O /root/.config/rclone/rclone.conf "${REPO}config/rclone.conf"
 #Install Wondershaper
 cd /bin
+apt-get install -y make gcc build-essential
 git clone  https://github.com/magnific0/wondershaper.git
 cd wondershaper
 sudo make install
@@ -767,7 +769,7 @@ clear
 print_install "Menginstall Fail2ban"
 #apt -y install fail2ban > /dev/null 2>&1
 #sudo systemctl enable --now fail2ban
-#/etc/init.d/fail2ban restart
+#systemctl restart fail2ban || true
 #/etc/init.d/fail2ban status
 
 # Instal DDOS Flate
@@ -819,8 +821,8 @@ iptables -A FORWARD -m string --algo bm --string "announce" -j DROP
 iptables -A FORWARD -m string --algo bm --string "info_hash" -j DROP
 iptables-save > /etc/iptables.up.rules
 iptables-restore -t < /etc/iptables.up.rules
-netfilter-persistent save
-netfilter-persistent reload
+command -v netfilter-persistent >/dev/null 2>&1 && netfilter-persistent save || true
+command -v netfilter-persistent >/dev/null 2>&1 && netfilter-persistent reload || true
 
 # remove unnecessary files
 cd
@@ -845,23 +847,23 @@ function ins_restart(){
 clear
 print_install "Restarting  All Packet"
 /etc/init.d/nginx restart
-/etc/init.d/openvpn restart
+systemctl restart openvpn-server@server || systemctl restart openvpn || true
 /etc/init.d/ssh restart
 /etc/init.d/dropbear restart
-/etc/init.d/fail2ban restart
+systemctl restart fail2ban || true
 /etc/init.d/vnstat restart
-systemctl restart haproxy
+command -v systemctl >/dev/null 2>&1 && systemctl restart haproxy || true
 /etc/init.d/cron restart
     systemctl daemon-reload
-    systemctl start netfilter-persistent
+    command -v netfilter-persistent >/dev/null 2>&1 && systemctl start netfilter-persistent || true
     systemctl enable --now nginx
     systemctl enable --now xray
     systemctl enable --now rc-local
     systemctl enable --now dropbear
     systemctl enable --now openvpn
     systemctl enable --now cron
-    systemctl enable --now haproxy
-    systemctl enable --now netfilter-persistent
+    command -v systemctl >/dev/null 2>&1 && systemctl enable --now haproxy || true
+    command -v netfilter-persistent >/dev/null 2>&1 && systemctl enable --now netfilter-persistent || true
     systemctl enable --now ws
     systemctl enable --now fail2ban
 history -c
@@ -963,7 +965,7 @@ cat >/etc/rc.local <<EOF
 # By default this script does nothing.
 iptables -I INPUT -p udp --dport 5300 -j ACCEPT
 iptables -t nat -I PREROUTING -p udp --dport 53 -j REDIRECT --to-ports 5300
-systemctl restart netfilter-persistent
+command -v netfilter-persistent >/dev/null 2>&1 && systemctl restart netfilter-persistent || true
 exit 0
 EOF
 
@@ -984,14 +986,14 @@ function enable_services(){
 clear
 print_install "Enable Service"
     systemctl daemon-reload
-    systemctl start netfilter-persistent
+    command -v netfilter-persistent >/dev/null 2>&1 && systemctl start netfilter-persistent || true
     systemctl enable --now rc-local
     systemctl enable --now cron
-    systemctl enable --now netfilter-persistent
+    command -v netfilter-persistent >/dev/null 2>&1 && systemctl enable --now netfilter-persistent || true
     systemctl restart nginx
     systemctl restart xray
     systemctl restart cron
-    systemctl restart haproxy
+    command -v systemctl >/dev/null 2>&1 && systemctl restart haproxy || true
     print_success "Enable Service"
     clear
 }
